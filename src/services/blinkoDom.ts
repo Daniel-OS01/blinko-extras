@@ -1,3 +1,8 @@
+// The Plus release with native article history initializes this before loading plugins.
+export function hasPlusControls(): boolean {
+  return ['normal', 'fast', 'off'].includes(document.documentElement.dataset.motion ?? '');
+}
+
 /**
  * Blinko's DOM contract, in one place.
  *
@@ -24,7 +29,7 @@
  * works; they cost nothing when absent.
  */
 export const NOTE_CARD_SELECTOR =
-  '[class*="group/card"], ' +
+  '[class~="group/card"], ' +
   '[class*="note-card"], [class*="blinko-card"], ' +
   '[class*="blinko-note"], [class*="note-item"]';
 
@@ -33,7 +38,7 @@ export const NOTE_CARD_SELECTOR =
  * tags, menus and links. A click on one of these must be left alone.
  */
 export const INTERACTIVE_SELECTOR =
-  'button, a[href], input, textarea, select, svg, ' +
+  'button, a[href], input, textarea, select, svg, [data-card-control], [contenteditable], video, audio, img, ' +
   '[role="button"], [role="menuitem"], [role="menu"], ' +
   '[data-slot="trigger"], [data-react-aria-pressable="true"], ' +
   '[class*="action"], [class*="toolbar"], [class*="menu"], ' +

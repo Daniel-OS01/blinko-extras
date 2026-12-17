@@ -67,3 +67,74 @@ for (const order of rtl ? [['extras'], ['extras', 'rtl'], ['rtl', 'extras']] : [
   assert.equal(document.querySelector('[data-single-tap]'), null);
   console.log('Passed', order);
 }
+
+// Deployed Plus owns navigation and animation even with legacy preferences enabled.
+delete window.blinkoEnhancementsV1;
+localStorage.clear();
+document.documentElement.lang = 'he';
+document.documentElement.dataset.motion = 'fast';
+document.body.innerHTML = '<div class="group/card"><p dir="auto">שלום</p></div>';
+const actions = new Map();
+let preview;
+let refreshes = 0;
+window.Blinko = {
+  addRightClickMenu(menu) { actions.set(menu.name, menu); },
+  showDialog(dialog) { preview = dialog.content(); },
+  globalRefresh() { refreshes++; },
+  toast: { success() {}, error(message) { throw Error(message); } },
+};
+const extras = instantiate('release/index.js');
+const historyLength = history.length;
+await extras.init();
+window.blinkoEnhancementsV1.active.ui.updateSettings({
+  singleTapOpenNote: true, backButtonClosesNote: true, tapOutsideClosesNote: true, reduceMotion: true,
+});
+assert.equal(history.length, historyLength);
+assert.equal(document.querySelector('[data-single-tap]'), null);
+assert.equal(document.body.classList.contains('blinko-reduce-motion'), false);
+assert.equal(document.querySelector('p').dir, 'auto');
+assert.match(actions.get('copy-note-content').label, /העתקה/);
+assert.match(extras.renderSettingPanel().textContent, /טיפוגרפיה/);
+const previousFetch = globalThis.fetch;
+const writes = [];
+globalThis.fetch = async (url, options) => {
+  if (url.includes('ai.writing')) return new Response(JSON.stringify({json:{type:'text-delta', textDelta:'הצעה'}}));
+  const input = JSON.parse(options.body)[0].json;
+  if (url.includes('upsert')) writes.push(input);
+  return Response.json([{ result: { data: { json: { id: 7, content: 'מקור' } } } }]);
+};
+try {
+  const copy = actions.get('copy-note-content');
+  let copied;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+    writeText: async () => { throw Error('denied'); },
+  } });
+  document.execCommand = command => {
+    assert.equal(command, 'copy');
+    copied = document.querySelector('textarea').value;
+    return true;
+  };
+  await copy.onClick({ content: 'שלום\nשורה אחרונה' });
+  assert.equal(copied, 'שלום\nשורה אחרונה');
+  assert.equal(document.querySelector('textarea'), null);
+  document.execCommand = () => false;
+  await assert.rejects(copy.onClick({ content: 'blocked' }), /Clipboard access denied/);
+  assert.equal(document.querySelector('textarea'), null);
+  const note = { id: 7, content: 'מקור' };
+  await actions.get('ai-rerun-processing').onClick(note);
+  note.id = 8;
+  assert.equal(preview.querySelector('details pre').textContent, 'מקור');
+  assert.equal(preview.querySelector('pre').dir, 'auto');
+  assert.equal(writes.length, 0);
+  const apply = preview.querySelector('button');
+  apply.click();
+  apply.click();
+  await Bun.sleep(30);
+  assert.deepEqual(writes, [{id:7, content:'הצעה'}]);
+  assert.equal(refreshes, 1);
+} finally {
+  globalThis.fetch = previousFetch;
+  extras.destroy();
+}
+assert.equal(document.documentElement.dataset.motion, 'fast');
+console.log('Plus native controls, Hebrew menus and guarded AI preview passed');

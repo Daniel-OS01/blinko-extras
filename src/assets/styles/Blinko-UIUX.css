@@ -26,14 +26,8 @@
    1.  COMPACT DATE / TIME  — fixes the "2 hours ago" 3-row wrapping
    ═══════════════════════════════════════════════════════════════════ */
 
-.blinko-compact-datetime [class*="time"],
-.blinko-compact-datetime [class*="date"],
-.blinko-compact-datetime time,
-.blinko-compact-datetime [class*="ago"],
-.blinko-compact-datetime [class*="timestamp"],
-.blinko-compact-datetime .text-xs,
-.blinko-compact-datetime [class*="created"],
-.blinko-compact-datetime [class*="updated"] {
+.blinko-compact-datetime [class~="group/card"] .select-none .text-desc.cursor-pointer,
+.blinko-compact-datetime :is(.note-card, .note-item, .blinko-card) :is(time, .timestamp, .date, .time) {
   white-space: nowrap !important;
   font-size: var(--blinko-datetime-fs, 11px) !important;
   line-height: 1.2 !important;
@@ -103,9 +97,9 @@
 
 /* Also respect the OS preference regardless of plugin setting */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-motion]) .blinko-custom-typography *,
+  html:not([data-motion]) .blinko-custom-typography *::before,
+  html:not([data-motion]) .blinko-custom-typography *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -118,21 +112,13 @@
    4.  HIGH CONTRAST  — boosts contrast for low-vision users
    ═══════════════════════════════════════════════════════════════════ */
 
-.blinko-high-contrast {
-  --tw-text-opacity: 1;
-  filter: contrast(1.35);
-}
-
-.blinko-high-contrast .markdown-body,
-.blinko-high-contrast [class*="note-card"],
-.blinko-high-contrast [class*="blinko-card"] {
+/* A filter on body changes the containing block for fixed article editors. */
+.blinko-high-contrast :is(.markdown-body, [class~="group/card"], .note-card, .blinko-card) {
   color: #000 !important;
   background: #fff !important;
 }
 
-.blinko-high-contrast.dark .markdown-body,
-.blinko-high-contrast.dark [class*="note-card"],
-.blinko-high-contrast.dark [class*="blinko-card"] {
+:is(.dark .blinko-high-contrast, .blinko-high-contrast.dark) :is(.markdown-body, [class~="group/card"], .note-card, .blinko-card) {
   color: #fff !important;
   background: #000 !important;
 }
@@ -157,9 +143,7 @@
    6.  COMPACT MODE  — denser information layout
    ═══════════════════════════════════════════════════════════════════ */
 
-.blinko-compact-mode [class*="card"],
-.blinko-compact-mode [class*="note-item"],
-.blinko-compact-mode .card-masonry-grid > div {
+.blinko-compact-mode :is([class~="group/card"], .note-card, .blinko-card, .note-item) {
   padding: 8px 10px !important;
   margin-bottom: 6px !important;
 }
@@ -205,9 +189,7 @@
    9.  CARD VISUAL SETTINGS  (border-radius + shadow)
    ═══════════════════════════════════════════════════════════════════ */
 
-.blinko-custom-cards [class*="card"],
-.blinko-custom-cards [class*="note-item"],
-.blinko-custom-cards .card-masonry-grid > div > div {
+.blinko-custom-cards :is([class~="group/card"], .note-card, .blinko-card, .note-item) {
   border-radius: var(--blinko-card-radius, 8px) !important;
   box-shadow: var(--blinko-shadow, 0 1px 4px rgba(0,0,0,.12)) !important;
 }
@@ -284,16 +266,13 @@
   padding-bottom: var(--blinko-v-padding, 12px) !important;
 }
 
-.blinko-reduce-vspacing [class*="note-card"],
-.blinko-reduce-vspacing [class*="blinko-card"],
-.blinko-reduce-vspacing .card-masonry-grid > div > div {
+.blinko-reduce-vspacing :is([class~="group/card"], .note-card, .blinko-card, .note-item) {
   margin-top: calc(var(--blinko-v-padding, 12px) / 2) !important;
   margin-bottom: calc(var(--blinko-v-padding, 12px) / 2) !important;
 }
 
 /* Page-level top/bottom breathing room */
 .blinko-reduce-vspacing [class*="page-wrap"],
-.blinko-reduce-vspacing main,
 .blinko-reduce-vspacing [class*="content-area"] {
   padding-top: var(--blinko-v-padding, 12px) !important;
   padding-bottom: var(--blinko-v-padding, 12px) !important;

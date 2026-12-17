@@ -75,7 +75,23 @@ export function buildApiUrl(base: string, path: string): string {
 interface NoteRef {
   id?: number | null;
   content?: string | null;
-  tags?: Array<{ name?: string | null }> | null;
+  tags?: Array<{ name?: string | null; tag?: { name?: string | null } | null }> | null;
+}
+
+function verifyOriginal(current: unknown, id: number, original: string): void {
+  if (!current || typeof current !== 'object' || !('id' in current) || current.id !== id ||
+      !('content' in current) || current.content !== original || ('isRecycle' in current && current.isRecycle)) {
+    throw new Error('Note changed or unavailable. Reopen it and run AI again.');
+  }
+}
+
+export function markdownFilename(note: NoteRef): string {
+  const title = note.content?.trim().split(/\r?\n/, 1)[0]
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, ' ')
+    .replace(/\s+/g, ' ').trim() ?? '';
+  const slug = Array.from(title).slice(0, 64).join('').trim();
+  return 'blinko-note-' + (note.id ?? Date.now()) + (slug ? ' - ' + slug : '') + '.md';
 }
 
 // ─── tRPC fetch helpers ───────────────────────────────────────────────────────
@@ -356,13 +372,12 @@ export class AIPostService {
   buildPrompt(note: NoteRef): string {
     const content = (note.content ?? '').trim();
     const tags = (note.tags ?? [])
-      .map(t => t.name ?? '')
+      .map(t => t.tag?.name ?? t.name ?? '')
       .filter(Boolean)
       .join(', ');
     // Security Pattern: use a replacer function to avoid injection via regex replacement tokens (e.g. $&)
     return this.settings.customPrompt
-      .replace(/\{note\}/g, () => content)
-      .replace(/\{tags\}/g, () => tags);
+      .replace(/\{(note|tags)\}/g, (_, key) => key === 'note' ? content : tags);
   }
 
   // ── AI operations ────────────────────────────────────────────────────────
@@ -466,9 +481,21 @@ export class AIPostService {
    * Uses the Blinko REST API v1 with Bearer token when credentials are configured,
    * falling back to the tRPC session-cookie path.
    */
-  async updateNoteContent(noteId: number, content: string): Promise<void> {
+  async updateNoteContent(noteId: number, content: string, original?: string): Promise<void> {
+    if (!Number.isSafeInteger(noteId) || noteId <= 0 || !content.trim()) {
+      throw new Error('A saved note and non-empty replacement are required.');
+    }
     const s = this.getSettings();
     if (s.blinkoApiUrl && s.blinkoApiToken) {
+      if (original !== undefined) {
+        const detail = await fetch(buildApiUrl(s.blinkoApiUrl, '/api/v1/note/detail'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.blinkoApiToken },
+          body: JSON.stringify({ id: noteId }),
+        });
+        if (!detail.ok) throw new Error('Cannot verify note before applying changes.');
+        verifyOriginal(await detail.json(), noteId, original);
+      }
       const url = buildApiUrl(s.blinkoApiUrl, '/api/v1/note/upsert');
       const res = await fetch(url, {
         method: 'POST',
@@ -486,7 +513,11 @@ export class AIPostService {
     // Fallback: tRPC session-cookie path
     // `notes.upsert`, not `note.upsert` — the latter is a 404 ("No procedure
     // found on path"), so this fallback never worked.
-    await trpcMutate('notes.upsert', { id: noteId, content }, getBlinkoAuthToken(s.blinkoApiToken));
+    const token = getBlinkoAuthToken(s.blinkoApiToken);
+    if (original !== undefined) {
+      verifyOriginal(await trpcMutate('notes.detail', { id: noteId }, token), noteId, original);
+    }
+    await trpcMutate('notes.upsert', { id: noteId, content }, token);
   }
 
   // ── Utility ──────────────────────────────────────────────────────────────
@@ -494,31 +525,49 @@ export class AIPostService {
   /** Export note content as a Markdown file download. */
   exportNoteAsMarkdown(note: NoteRef): void {
     const content = note.content ?? '';
-    const filename = `blinko-note-${note.id ?? Date.now()}.md`;
+    const filename = markdownFilename(note);
     const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    document.body.appendChild(a);
+    try {
+      a.click();
+    } finally {
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   /** Copy note content to the clipboard. */
   async copyNoteContent(note: NoteRef): Promise<void> {
     const content = note.content ?? '';
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(content);
-    } else {
-      // legacy fallback
-      const ta = document.createElement('textarea');
-      ta.value = content;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
+      try {
+        await navigator.clipboard.writeText(content);
+        return;
+      } catch {
+        // Embedded browsers sometimes expose the API but reject writes.
+      }
+    }
+    const previous = document.activeElement;
+    const selection = window.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : undefined;
+    const ta = document.createElement('textarea');
+    ta.value = content;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    try {
       ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+      if (!document.execCommand?.('copy')) throw new Error('Clipboard access denied.');
+    } finally {
+      ta.remove();
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+      if (selection && range) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
     }
   }
 }

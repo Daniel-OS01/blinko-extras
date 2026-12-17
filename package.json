@@ -1,6 +1,6 @@
 {
   "name": "blinko-extras",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Customize note layout, navigation, accessibility and Markdown or AI actions in Blinko.",
   "author": "Daniel-OS01",

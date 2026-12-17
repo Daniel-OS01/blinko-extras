@@ -1,3 +1,4 @@
+import { hasPlusControls } from './services/blinkoDom';
 import { useState } from 'preact/hooks';
 import { UIUXSettings, DEFAULT_AI_POST_PROMPT } from './types';
 import { UIUXService } from './services/uiuxService';
@@ -7,6 +8,8 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
   uiuxService: UIUXService;
   aiPostService: AIPostService;
 }) {
+  const native = hasPlusControls();
+  const he = document.documentElement.lang.split('-')[0] === 'he';
   const darkMode = document.documentElement.classList.contains('dark') ||
     window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const [activeTab, setActiveTab] = useState<'uiux' | 'aipost'>('uiux');
@@ -22,31 +25,31 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
   const saveUIUX = (partial: Partial<UIUXSettings>) => {
     uiuxService.updateSettings(partial);
     setUIUXSettings(uiuxService.getSettings());
-    window.Blinko?.toast?.success('UI/UX settings updated');
+    window.Blinko?.toast?.success(he ? 'ההגדרות עודכנו' : 'UI/UX settings updated');
   };
 
   return (
     <div style={{ padding: '16px', maxHeight: '75vh', overflowY: 'auto' }}>
       <h2>Blinko Extras</h2>
       <div style={{ display: 'flex', gap: '1rem', marginBlock: '1rem' }}>
-        <button aria-pressed={activeTab === 'uiux'} onClick={() => setActiveTab('uiux')}>Layout and navigation</button>
-        <button aria-pressed={activeTab === 'aipost'} onClick={() => setActiveTab('aipost')}>Note actions and AI</button>
+        <button aria-pressed={activeTab === 'uiux'} onClick={() => setActiveTab('uiux')}>{he ? 'פריסה וניווט' : 'Layout and navigation'}</button>
+        <button aria-pressed={activeTab === 'aipost'} onClick={() => setActiveTab('aipost')}>{he ? 'פעולות בפתקים ו־AI' : 'Note actions and AI'}</button>
       </div>
       {activeTab === 'uiux' && (
         <div>
           <label>
             <input type="checkbox" checked={uiuxSettings.mobileView}
               onChange={e => saveUIUX({ mobileView: e.currentTarget.checked })} />
-            Mobile view (limit horizontal scrolling and pad notes)
+            {he ? 'תצוגה לנייד (צמצום גלילה אופקית והוספת שוליים לפתקים)' : 'Mobile view (limit horizontal scrolling and pad notes)'}
           </label>
           {/* Sub-tab bar */}
           <div role="tablist" aria-label="UI/UX Sub-tabs" style={{ display: 'flex', gap: '4px', marginBottom: '20px', flexWrap: 'wrap' }}>
             {(
               [
-                { id: 'typography',   emoji: '🔤', label: 'Typography'   },
-                { id: 'navigation',   emoji: '🧭', label: 'Navigation'   },
-                { id: 'accessibility',emoji: '♿', label: 'Accessibility' },
-                { id: 'layout',       emoji: '📐', label: 'Layout'       },
+                { id: 'typography',   emoji: '🔤', label: he ? 'טיפוגרפיה' : 'Typography'   },
+                { id: 'navigation',   emoji: '🧭', label: he ? 'ניווט' : 'Navigation'   },
+                { id: 'accessibility',emoji: '♿', label: he ? 'נגישות' : 'Accessibility' },
+                { id: 'layout',       emoji: '📐', label: he ? 'פריסה' : 'Layout'       },
               ] as const
             ).map(({ id, emoji, label }) => (
               <button
@@ -83,13 +86,13 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.compactDatetime}
                     onChange={e => saveUIUX({ compactDatetime: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>📅 Compact Date/Time Display</span>
+                  <span>{he ? '📅 תאריך ושעה בתצוגה מצומצמת' : '📅 Compact Date/Time Display'}</span>
                 </label>
                 <p style={{ margin: '0 0 10px 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Fixes the "2 hours ago" multi-row timestamp on mobile — forces it onto a single row.
                 </p>
                 {uiuxSettings.compactDatetime && (
-                  <div style={{ marginLeft: '28px' }}>
+                  <div style={{ marginInlineStart: '28px' }}>
                     <label style={{ fontSize: '13px', fontWeight: '500', display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                       <span>Font size: {uiuxSettings.datetimeFontSize}px</span>
                     </label>
@@ -171,7 +174,7 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.showToolbarLabels}
                     onChange={e => saveUIUX({ showToolbarLabels: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>🏷️ Show Text Labels on Toolbar Icons</span>
+                  <span>{he ? '🏷️ הצגת תוויות בסרגל הכלים' : '🏷️ Show Text Labels on Toolbar Icons'}</span>
                 </label>
                 <p style={{ margin: '6px 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Displays a small text label beneath toolbar icon buttons (requires icons to carry a data-label attribute).
@@ -185,6 +188,9 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
           {uiuxSubTab === 'navigation' && (
             <div style={{ display: 'grid', gap: '20px' }}>
 
+              {native ? <p>{he
+                ? 'Blinko Plus מנהלת פתיחת פתקים וכתבות, חזרה וסגירה בלחיצה בחוץ כדי להגן על טיוטות.'
+                : 'Blinko Plus handles opening notes and articles, Back and outside clicks to protect drafts.'}</p> : <>
               {/* Single-tap open */}
               <div style={{ padding: '16px', border: '1px solid #ddd', borderRadius: '8px', background: darkMode ? '#333' : '#fafafa' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '600', cursor: 'pointer', marginBottom: '6px' }}>
@@ -195,11 +201,11 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                   />
                   <span>☝️ Single-Tap to Open Notes</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Standardizes all note types (Blinko &amp; Blinko Article) to open with a single tap/click.
                   Resolves the inconsistency where Blinko notes required a double-tap while articles opened on single tap.
                 </p>
-                <div style={{ margin: '10px 0 0 28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#fff3cd', border: '1px solid #ffc107', fontSize: '12px', color: darkMode ? '#ffd' : '#856404' }}>
+                <div style={{ margin: '10px 0 0', marginInlineStart: '28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#fff3cd', border: '1px solid #ffc107', fontSize: '12px', color: darkMode ? '#ffd' : '#856404' }}>
                   ⚠️ This attaches a JavaScript listener that monitors the DOM for note cards.
                   If a card is already interactive (e.g. Blinko Article), the handler is a no-op.
                 </div>
@@ -215,12 +221,12 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                   />
                   <span>✏️ Click Opens the Editor</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Opens the editor when a note is clicked, instead of the read-only view.
                   Blinko opens the read-only view on a single click and the editor on a double click,
                   so every edit used to start with two clicks. Turn this off to keep the read-only view.
                 </p>
-                <div style={{ margin: '10px 0 0 28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#e8f4fd', border: '1px solid #17a2b8', fontSize: '12px', color: darkMode ? '#cde' : '#0c5460' }}>
+                <div style={{ margin: '10px 0 0', marginInlineStart: '28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#e8f4fd', border: '1px solid #17a2b8', fontSize: '12px', color: darkMode ? '#cde' : '#0c5460' }}>
                   ℹ️ Requires <strong>Single-Tap to Open Notes</strong> above.
                 </div>
               </div>
@@ -235,12 +241,12 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                   />
                   <span>⬅️ Android Back Button Closes Note</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Intercepts the hardware back button / gesture navigation on Android to close the currently
                   expanded note instead of navigating to a previous section or exiting the app.
                   Uses the History API — pushes a dummy state when a note overlay is open.
                 </p>
-                <div style={{ margin: '10px 0 0 28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#d1ecf1', border: '1px solid #bee5eb', fontSize: '12px', color: darkMode ? '#9cf' : '#0c5460' }}>
+                <div style={{ margin: '10px 0 0', marginInlineStart: '28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#d1ecf1', border: '1px solid #bee5eb', fontSize: '12px', color: darkMode ? '#9cf' : '#0c5460' }}>
                   ℹ️ Also applies a stronger CSS visual for the close (×) button when an overlay is open.
                 </div>
               </div>
@@ -255,16 +261,17 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                   />
                   <span>👆 Tap Outside to Close Note</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Tap a note backdrop to dismiss a preview. For active editors, busy notes or
                   confirmation dialogs, use Blinko’s own save and close controls.
                 </p>
-                <div style={{ margin: '10px 0 0 28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#fff3cd', border: '1px solid #ffc107', fontSize: '12px', color: darkMode ? '#ffd' : '#856404' }}>
+                <div style={{ margin: '10px 0 0', marginInlineStart: '28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#2c3e50' : '#fff3cd', border: '1px solid #ffc107', fontSize: '12px', color: darkMode ? '#ffd' : '#856404' }}>
                   ⚠️ Uses a capture-phase mousedown listener. Disable if it interferes with other
                   interactive overlays or drag-and-drop interactions.
                 </div>
               </div>
 
+              </>}
               {/* AI 401 error interceptor */}
               <div style={{ padding: '16px', border: '1px solid #ddd', borderRadius: '8px', background: darkMode ? '#333' : '#fafafa' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '600', cursor: 'pointer', marginBottom: '6px' }}>
@@ -273,14 +280,13 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.interceptAIErrors}
                     onChange={e => saveUIUX({ interceptAIErrors: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>🤖 AI Error Guidance (401 Intercept)</span>
+                  <span>{he ? '🤖 הסבר על שגיאות הזדהות בשירותי AI' : '🤖 AI Error Guidance (401 Intercept)'}</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
-                  When Blinko AI features (Auto-Tag, Rerun AI) fail with a 401 Unauthorized error,
-                  shows a helpful toast pointing you to <strong>Settings → AI</strong> to configure
-                  your AI provider API key. Enable this if you see repeated AI 401 errors.
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                  {he ? 'הצגת הודעה אם Blinko דוחה בקשת AI בגלל בעיית הזדהות.'
+                    : 'Show a sign-in or access token reminder when Blinko rejects an AI request with a 401 error.'}
                 </p>
-                <div style={{ margin: '10px 0 0 28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#1a1a2e' : '#e8f4f8', border: '1px solid #17a2b8', fontSize: '12px', color: darkMode ? '#9cf' : '#0c5460' }}>
+                <div style={{ margin: '10px 0 0', marginInlineStart: '28px', padding: '8px 12px', borderRadius: '6px', background: darkMode ? '#1a1a2e' : '#e8f4f8', border: '1px solid #17a2b8', fontSize: '12px', color: darkMode ? '#9cf' : '#0c5460' }}>
                   ℹ️ The interceptor wraps <code>window.fetch</code> — it only adds a toast notification and
                   never modifies requests or responses.
                 </div>
@@ -293,7 +299,9 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
           {uiuxSubTab === 'accessibility' && (
             <div style={{ display: 'grid', gap: '20px' }}>
 
-              {/* Reduce motion */}
+              {native ? <p>{he
+                ? 'אפשר לשנות את מהירות האנימציות או לכבות אותן בהעדפות של Blinko Plus.'
+                : 'Choose Normal, Fast or Off in Blinko Plus preferences under Animation speed.'}</p> : (
               <div style={{ padding: '16px', border: '1px solid #ddd', borderRadius: '8px', background: darkMode ? '#333' : '#fafafa' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '600', cursor: 'pointer', marginBottom: '6px' }}>
                   <input
@@ -303,13 +311,14 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                   />
                   <span>🎭 Reduce / Disable Animations</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Sets all CSS animation and transition durations to 0.01 ms. Recommended for users with
                   vestibular disorders, motion sensitivity, or performance-constrained devices.
                   The OS-level <code>prefers-reduced-motion</code> media query is always respected regardless.
                 </p>
               </div>
 
+              )}
               {/* Min touch targets */}
               <div style={{ padding: '16px', border: '1px solid #ddd', borderRadius: '8px', background: darkMode ? '#333' : '#fafafa' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '600', cursor: 'pointer', marginBottom: '6px' }}>
@@ -318,14 +327,14 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.minTouchTargets}
                     onChange={e => saveUIUX({ minTouchTargets: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>👆 Enforce Minimum Touch Targets</span>
+                  <span>{he ? '👆 הגדלת אזורי הלחיצה' : '👆 Enforce Minimum Touch Targets'}</span>
                 </label>
                 <p style={{ margin: '0 0 10px 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Applies a minimum tap area to all interactive elements. Complies with WCAG 2.5.5 and
                   Material Design's 48 dp guideline. Fixes undersized buttons on mobile.
                 </p>
                 {uiuxSettings.minTouchTargets && (
-                  <div style={{ marginLeft: '28px' }}>
+                  <div style={{ marginInlineStart: '28px' }}>
                     <label style={{ fontSize: '13px', fontWeight: '500', display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                       <span>Target size: {uiuxSettings.touchTargetSize}px</span>
                     </label>
@@ -350,9 +359,9 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.highContrast}
                     onChange={e => saveUIUX({ highContrast: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>🔆 High Contrast Mode</span>
+                  <span>{he ? '🔆 ניגודיות גבוהה' : '🔆 High Contrast Mode'}</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Boosts colour contrast by 35% using CSS filter. Improves readability for low-vision users.
                 </p>
               </div>
@@ -365,9 +374,9 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.focusIndicators}
                     onChange={e => saveUIUX({ focusIndicators: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>⌨️ Always-Visible Focus Rings</span>
+                  <span>{he ? '⌨️ הדגשת המיקוד בניווט במקלדת' : '⌨️ Always-Visible Focus Rings'}</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Shows a blue outline around the focused element for keyboard navigation.
                   Important for accessibility compliance (WCAG 2.4.7).
                 </p>
@@ -388,9 +397,9 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.compactMode}
                     onChange={e => saveUIUX({ compactMode: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>📦 Compact Layout Mode</span>
+                  <span>{he ? '📦 תצוגה צפופה' : '📦 Compact Layout Mode'}</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Reduces padding and spacing across cards, toolbars, and paragraphs for higher information density.
                   Ideal for power users on larger screens.
                 </p>
@@ -454,16 +463,16 @@ export function ExtrasSettings({ uiuxService, aiPostService }: {
                     checked={uiuxSettings.reduceVerticalSpacing}
                     onChange={e => saveUIUX({ reduceVerticalSpacing: (e.target as HTMLInputElement).checked })}
                   />
-                  <span>↕️ Reduce Vertical Spacing</span>
+                  <span>{he ? '↕️ צמצום המרווח האנכי' : '↕️ Reduce Vertical Spacing'}</span>
                 </label>
-                <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
+                <p style={{ margin: 0, marginInlineStart: '28px', fontSize: '12px', color: darkMode ? '#aaa' : '#666' }}>
                   Reduces top and bottom padding/margin on note cards, the note list, and page-level
                   containers to maximize screen real estate — especially useful on mobile.
                 </p>
                 {uiuxSettings.reduceVerticalSpacing && (
                   <div style={{ margin: '12px 0 0 28px' }}>
                     <label style={{ fontSize: '13px', fontWeight: '600', display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span>List / Card Padding</span>
+                      <span>{he ? 'שוליים ברשימות ובכרטיסים' : 'List / Card Padding'}</span>
                       <span style={{ color: '#007bff' }}>{uiuxSettings.noteListPadding}px</span>
                     </label>
                     <input

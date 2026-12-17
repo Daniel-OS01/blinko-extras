@@ -16,6 +16,7 @@
 import { UIUXSettings, DEFAULT_UIUX_SETTINGS } from '../types';
 import { debounce } from '../utils/debounce';
 import {
+  hasPlusControls,
   NOTE_CARD_SELECTOR,
   INTERACTIVE_SELECTOR,
   DETAIL_OVERLAY_SELECTOR,
@@ -137,9 +138,11 @@ export class UIUXService {
     this.applyBodyClasses();
     this.applyCustomProperties();
     this.applyDynamicStyles();
-    this.applySingleTap();
-    this.applyBackButton();
-    this.applyTapOutsideClose();
+    if (!hasPlusControls()) {
+      this.applySingleTap();
+      this.applyBackButton();
+      this.applyTapOutsideClose();
+    }
     if (this.settings.interceptAIErrors) {
       this.applyAIErrorInterceptor();
     } else {
@@ -159,7 +162,7 @@ export class UIUXService {
     this.toggle('blinko-extras-active', !!window.blinkoEnhancementsV1?.clients.extras);
     this.toggle('blinko-compact-datetime', s.compactDatetime);
     this.toggle('blinko-touch-targets', s.minTouchTargets);
-    this.toggle('blinko-reduce-motion', s.reduceMotion);
+    this.toggle('blinko-reduce-motion', !hasPlusControls() && s.reduceMotion);
     this.toggle('blinko-high-contrast', s.highContrast);
     this.toggle('blinko-focus-indicators', s.focusIndicators);
     this.toggle('blinko-compact-mode', s.compactMode);
@@ -167,7 +170,7 @@ export class UIUXService {
     this.toggle('blinko-custom-typography', true); // always; values driven by props
     this.toggle('blinko-custom-icons', true);
     this.toggle('blinko-custom-cards', true);
-    this.toggle('blinko-back-closes-note', s.backButtonClosesNote);
+    this.toggle('blinko-back-closes-note', !hasPlusControls() && s.backButtonClosesNote);
     this.toggle('blinko-reduce-vspacing', s.reduceVerticalSpacing);
   }
 
@@ -276,10 +279,14 @@ export class UIUXService {
     const markAndListen = () => {
       document.querySelectorAll<HTMLElement>(NOTE_CARD_SELECTOR).forEach(card => {
         // Skip cards already processed — JS guard replaces CSS :not([data-single-tap])
+        // PR 8 also ships without the later animation controls.
+        if (card.querySelector('button.sr-only[class~="focus:not-sr-only"]')) return;
         if ((card as any)._uiuxClickHandler) return;
         card.setAttribute('data-single-tap', 'true');
 
         const handler = (e: MouseEvent) => {
+          if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
+              window.getSelection()?.toString()) return;
           const target = e.target as HTMLElement;
 
           // Skip clicks on interactive elements that are INSIDE the card.
@@ -383,7 +390,7 @@ export class UIUXService {
     // would cause a new pushState on every settings save, which was the original
     // "logout blocked" defect.
     if (!this.backButtonInitialized) {
-      history.pushState({ blinkoPlugin: true }, '', window.location.href);
+      history.pushState({ ...history.state, blinkoPlugin: true }, '', window.location.href);
       this.backButtonInitialized = true;
     }
 
@@ -415,7 +422,7 @@ export class UIUXService {
       if (overlay) {
         // Re-push the sentinel BEFORE closing the overlay so that the next
         // back press is also intercepted.
-        history.pushState({ blinkoPlugin: true }, '', window.location.href);
+        history.pushState({ ...history.state, blinkoPlugin: true }, '', window.location.href);
 
         if (document.querySelector(DETAIL_OVERLAY_SELECTOR)) {
           closeDetailOverlay();
@@ -660,7 +667,9 @@ export class UIUXService {
         // Defer to next tick so Blinko's own error handler runs first
         setTimeout(() => {
           (window as any).Blinko?.toast?.error?.(
-            'AI feature requires an API key. Go to Settings → AI to configure your provider.'
+            document.documentElement.lang.split('-')[0] === 'he'
+              ? 'ההזדהות נכשלה. יש להתחבר מחדש ל־Blinko או לבדוק את אסימון הגישה בהגדרות התוסף.'
+              : 'Authentication failed. Sign in to Blinko again or check your access token in Extras Settings.'
           );
         }, 0);
       }
