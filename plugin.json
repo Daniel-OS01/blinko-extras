@@ -1,0 +1,26 @@
+{
+  "name": "blinko-extras",
+  "author": "Daniel-OS01",
+  "url": "https://github.com/Daniel-OS01/blinko-extras",
+  "version": "1.0.0",
+  "minAppVersion": "0.0.0",
+  "displayName": {
+    "default": "Blinko Extras"
+  },
+  "description": {
+    "default": "Customize note layout, navigation, accessibility and Markdown or AI actions in Blinko."
+  },
+  "readme": {
+    "default": "README.md"
+  },
+  "repository": "https://github.com/Daniel-OS01/blinko-extras",
+  "homepage": "https://github.com/Daniel-OS01/blinko-extras",
+  "keywords": [
+    "blinko",
+    "plugin",
+    "accessibility",
+    "markdown",
+    "productivity"
+  ],
+  "license": "MIT"
+}
